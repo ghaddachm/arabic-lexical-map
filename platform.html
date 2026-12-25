@@ -915,6 +915,19 @@
       }
     }
 
+   function speakArabicWord(word) {
+      if (!isSoundEnabled || !('speechSynthesis' in window) || !word) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(word);
+        utter.lang = 'ar-SA';
+        utter.rate = 0.85; // سرعة هادئة وواضحة للمتعلم الصغير
+        utter.pitch = 1.05;
+        utter.volume = 0.9;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
     function playRootPronunciation(key) {
       playCosmicSound('moon');
     }
@@ -1412,8 +1425,11 @@ const cosmicNavTree = {
     }
 
     // الانتقال المباشر لشمس الجذر
-    function selectFormAndLaunch(rootKey) {
+   function selectFormAndLaunch(rootKey, sampleWord) {
       playCosmicSound('launch');
+      if (sampleWord) {
+        setTimeout(() => speakArabicWord(sampleWord), 180);
+      }
       const galaxyModal = document.getElementById('galaxyModal');
       if (galaxyModal) galaxyModal.style.display = 'none';
 
