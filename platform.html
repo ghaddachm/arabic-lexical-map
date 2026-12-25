@@ -781,97 +781,31 @@
     </div>
   </main>
 
-  <script>
+<script>
     const database = window.db || (typeof db !== 'undefined' ? db : {});
-// 🔊 محرك الصوت الكوني المدمج بنظام WAV القياسي (يعمل 100% بدون إنترنت وبدون تعليق)
+
+    // 🔊 محرك المؤثرات الصوتية الفضائية الحقيقية
     let isSoundEnabled = true;
-    const cosmicWavCache = {};
 
-    // دالة توليد ملف WAV صوتي حقيقي في الذاكرة بنقاء عالٍ
-    function buildCosmicWav(notes, waveType = 'sine') {
-      const sampleRate = 22050;
-      const totalDuration = notes.reduce((acc, n) => Math.max(acc, n.start + n.dur), 0) + 0.05;
-      const numSamples = Math.floor(sampleRate * totalDuration);
-      const buffer = new ArrayBuffer(44 + numSamples * 2);
-      const view = new DataView(buffer);
+    const cosmicSfxFiles = {
+      triadic: 'audio/audio/sfx/planet_triadic.mp3',
+      quadric: 'audio/audio/sfx/planet_quadric.mp3',
+      weak: 'audio/audio/sfx/planet_weak.mp3',
+      augmented: 'audio/audio/sfx/planet_augmented.mp3',
+      moon: 'audio/audio/sfx/moon_click.mp3',
+      ui: 'audio/audio/sfx/ui_click.mp3',
+      launch: 'audio/audio/sfx/launch.mp3',
+      star: 'audio/audio/sfx/star.mp3',
+      victory: 'audio/audio/sfx/victory.mp3'
+    };
 
-      const writeStr = (offset, str) => {
-        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-      };
-
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + numSamples * 2, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, 'data');
-      view.setUint32(40, numSamples * 2, true);
-
-      for (let i = 0; i < numSamples; i++) {
-        const t = i / sampleRate;
-        let sample = 0;
-
-        notes.forEach(n => {
-          if (t >= n.start && t <= n.start + n.dur) {
-            const localT = t - n.start;
-            const progress = localT / n.dur;
-            const freq = n.endFreq ? n.freq + (n.endFreq - n.freq) * progress : n.freq;
-            // غلاف صوتي ناعم يمنع أي طقطقة في البداية والنهاية
-            const env = Math.sin(Math.PI * progress);
-            let val = Math.sin(2 * Math.PI * freq * localT);
-            if (waveType === 'triangle') {
-              val = (2 / Math.PI) * Math.asin(val);
-            }
-            sample += val * env * (n.vol || 0.65);
-          }
-        });
-
-        sample = Math.max(-1, Math.min(1, sample));
-        view.setInt16(44 + i * 2, sample * 32767, true);
-      }
-
-      const bytes = new Uint8Array(buffer);
-      let binary = '';
-      for (let i = 0; i < bytes.byteLength; i++) {
-        binary += String.fromCharCode(bytes[i]);
-      }
-      return 'data:audio/wav;base64,' + btoa(binary);
-    }
-
-    // تجهيز النغمات الكونية مرة واحدة عند تحميل الصفحة
-    function initCosmicSounds() {
-      if (cosmicWavCache.click) return;
-      cosmicWavCache.click = buildCosmicWav([
-        { freq: 587.33, start: 0, dur: 0.09, vol: 0.6 },
-        { freq: 880, start: 0.06, dur: 0.12, vol: 0.65 }
-      ], 'sine');
-
-      cosmicWavCache.launch = buildCosmicWav([
-        { freq: 261.63, endFreq: 1046.5, start: 0, dur: 0.45, vol: 0.7 }
-      ], 'triangle');
-
-      cosmicWavCache.star = buildCosmicWav([
-        { freq: 659.25, start: 0, dur: 0.12, vol: 0.65 },
-        { freq: 987.77, start: 0.1, dur: 0.22, vol: 0.7 }
-      ], 'sine');
-
-      cosmicWavCache.retry = buildCosmicWav([
-        { freq: 349.23, endFreq: 246.94, start: 0, dur: 0.28, vol: 0.6 }
-      ], 'triangle');
-
-      cosmicWavCache.victory = buildCosmicWav([
-        { freq: 523.25, start: 0, dur: 0.16, vol: 0.65 },
-        { freq: 659.25, start: 0.13, dur: 0.16, vol: 0.65 },
-        { freq: 783.99, start: 0.26, dur: 0.16, vol: 0.65 },
-        { freq: 1046.5, start: 0.39, dur: 0.38, vol: 0.75 }
-      ], 'triangle');
-    }
+    // تحميل مسبق للملفات الصوتية لضمان استجابة فورية بدون تأخير
+    const preloadedCosmicAudio = {};
+    Object.keys(cosmicSfxFiles).forEach(key => {
+      const a = new Audio(cosmicSfxFiles[key]);
+      a.preload = 'auto';
+      preloadedCosmicAudio[key] = a;
+    });
 
     function toggleSoundSystem() {
       isSoundEnabled = !isSoundEnabled;
@@ -885,17 +819,16 @@
 
     function playCosmicSound(type) {
       if (!isSoundEnabled) return;
-      initCosmicSounds();
-      const src = cosmicWavCache[type] || cosmicWavCache.click;
-      if (src) {
-        const audio = new Audio(src);
-        audio.volume = 0.9;
-        audio.play().catch(() => {});
-      }
+      const src = cosmicSfxFiles[type] || cosmicSfxFiles.ui;
+      if (!src) return;
+
+      const audio = new Audio(src);
+      audio.volume = 0.85;
+      audio.play().catch(() => {});
     }
 
     function playRootPronunciation(key) {
-      playCosmicSound('click');
+      playCosmicSound('moon');
     }
     
 const cosmicNavTree = {
