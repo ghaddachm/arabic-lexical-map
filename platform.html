@@ -1119,9 +1119,9 @@ const cosmicNavTree = {
       }
     }
 
-    // فتح المستوى الثاني (تثبيت الأقمار بدقة هندسية فوق خط المدار المنقط)
+// فتح المستوى الثاني (تثبيت الأقمار بدقة هندسية فوق خط المدار المنقط)
     function openPlanetLevel(planetKey) {
-      playCosmicSound('click');
+      playCosmicSound(planetKey);
       const celebrateBtn = document.getElementById('celebrateBtn');
       if (celebrateBtn) celebrateBtn.style.setProperty('display', 'none', 'important');
       const planet = cosmicNavTree[planetKey];
@@ -1234,7 +1234,7 @@ const cosmicNavTree = {
 
     // المستوى الثالث: عرض البطاقات وقراءة التلوين الصرفي الدقيق والمحدد سلفاً
     function openMoonForms(moon) {
-      playCosmicSound('click');
+      playCosmicSound('moon');
       currentSelectedMoon = moon;
       const lvl2 = document.getElementById('cosmicLevel2');
       const lvl3 = document.getElementById('cosmicLevel3');
@@ -1354,7 +1354,7 @@ const cosmicNavTree = {
 
     // دوال الرجوع
     function backToPlanets() {
-      playCosmicSound('click');
+      playCosmicSound('ui');
       const lvl1 = document.getElementById('cosmicLevel1');
       const lvl2 = document.getElementById('cosmicLevel2');
       const lvl3 = document.getElementById('cosmicLevel3');
@@ -1365,7 +1365,7 @@ const cosmicNavTree = {
     }
 
     function backToMoons() {
-      playCosmicSound('click');
+      playCosmicSound('ui');
       const lvl2 = document.getElementById('cosmicLevel2');
       const lvl3 = document.getElementById('cosmicLevel3');
       if (lvl3) lvl3.style.display = 'none';
@@ -1378,7 +1378,7 @@ const cosmicNavTree = {
 
     // زر التوجيه الذكي المتكيف سياقياً مع المستوى والكوكب المفتوح
     function toggleGuideModal() {
-      playCosmicSound('click');
+      playCosmicSound('ui');
       const modal = document.getElementById('guideModalBox');
       if (!modal) return;
 
