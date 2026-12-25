@@ -806,28 +806,47 @@
 <script>
     const database = window.db || (typeof db !== 'undefined' ? db : {});
 
-    // 🔊 محرك المؤثرات الصوتية الفضائية الحقيقية
+   // 🔊 محرك الصوت التربوي الناعم (مولّد آلياً 100% بدون ملفات خارجية)
     let isSoundEnabled = true;
+    let cosmicAudioCtx = null;
 
-    const cosmicSfxFiles = {
-      triadic: 'audio/audio/sfx/planet_triadic.mp3',
-      quadric: 'audio/audio/sfx/planet_quadric.mp3',
-      weak: 'audio/audio/sfx/planet_weak.mp3',
-      augmented: 'audio/audio/sfx/planet_augmented.mp3',
-      moon: 'audio/audio/sfx/moon_click.mp3',
-      ui: 'audio/audio/sfx/ui_click.mp3',
-      launch: 'audio/audio/sfx/launch.mp3',
-      star: 'audio/audio/sfx/star.mp3',
-      victory: 'audio/audio/sfx/victory.mp3'
-    };
+    function getCosmicAudioCtx() {
+      if (!cosmicAudioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) cosmicAudioCtx = new AudioCtx();
+      }
+      if (cosmicAudioCtx && cosmicAudioCtx.state === 'suspended') {
+        cosmicAudioCtx.resume().catch(() => {});
+      }
+      return cosmicAudioCtx;
+    }
 
-    // تحميل مسبق للملفات الصوتية لضمان استجابة فورية بدون تأخير
-    const preloadedCosmicAudio = {};
-    Object.keys(cosmicSfxFiles).forEach(key => {
-      const a = new Audio(cosmicSfxFiles[key]);
-      a.preload = 'auto';
-      preloadedCosmicAudio[key] = a;
-    });
+    // دالة عزف نغمة ناعمة (بغلاف صوتي دافئ يمنع أي حدة أو طقطقة)
+    function playSoftTone(freq, startOffset, duration, volume = 0.14, wave = 'sine', endFreq = null) {
+      const ctx = getCosmicAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime + startOffset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+      }
+
+      // بداية ناعمة جداً ثم تلاشٍ طبيعي كصوت الجرس الخشبي/الماريمبا
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
 
     function toggleSoundSystem() {
       isSoundEnabled = !isSoundEnabled;
@@ -841,12 +860,59 @@
 
     function playCosmicSound(type) {
       if (!isSoundEnabled) return;
-      const src = cosmicSfxFiles[type] || cosmicSfxFiles.ui;
-      if (!src) return;
 
-      const audio = new Audio(src);
-      audio.volume = 0.85;
-      audio.play().catch(() => {});
+      switch (type) {
+        // الكواكب الأربعة: نغمات متدرجة متناغمة من السلم الموسيقي
+        case 'triadic':
+          playSoftTone(523.25, 0, 0.22, 0.14, 'sine'); // C5
+          playSoftTone(659.25, 0.07, 0.25, 0.10, 'sine'); // E5
+          break;
+        case 'quadric':
+          playSoftTone(587.33, 0, 0.22, 0.14, 'sine'); // D5
+          playSoftTone(739.99, 0.07, 0.25, 0.10, 'sine'); // F#5
+          break;
+        case 'weak':
+          playSoftTone(659.25, 0, 0.22, 0.14, 'sine'); // E5
+          playSoftTone(783.99, 0.07, 0.25, 0.10, 'sine'); // G5
+          break;
+        case 'augmented':
+          playSoftTone(783.99, 0, 0.22, 0.14, 'sine'); // G5
+          playSoftTone(987.77, 0.07, 0.28, 0.10, 'sine'); // B5
+          break;
+
+        // القمر: رنين بلوري ناعم وخفيف
+        case 'moon':
+          playSoftTone(880, 0, 0.18, 0.11, 'sine');
+          playSoftTone(1174.66, 0.05, 0.22, 0.07, 'sine');
+          break;
+
+        // الانطلاق نحو شمس الجذر: صعود سحري هادئ
+        case 'launch':
+          playSoftTone(440, 0, 0.28, 0.12, 'sine', 880);
+          playSoftTone(659.25, 0.08, 0.26, 0.08, 'triangle', 1046.5);
+          break;
+
+        // تفعيل الصوت أو كسب نجمة
+        case 'star':
+          playSoftTone(987.77, 0, 0.14, 0.10, 'sine');
+          playSoftTone(1318.5, 0.06, 0.20, 0.09, 'sine');
+          break;
+
+        // لحن الفرح والختام (الوسام)
+        case 'victory':
+          playSoftTone(523.25, 0, 0.18, 0.13, 'sine');
+          playSoftTone(659.25, 0.11, 0.18, 0.13, 'sine');
+          playSoftTone(783.99, 0.22, 0.18, 0.13, 'sine');
+          playSoftTone(1046.5, 0.34, 0.45, 0.15, 'sine');
+          break;
+
+        // نقرات الأزرار والرجوع (خفيفة وناعمة جداً)
+        case 'ui':
+        case 'click':
+        default:
+          playSoftTone(600, 0, 0.09, 0.08, 'sine', 420);
+          break;
+      }
     }
 
     function playRootPronunciation(key) {
